@@ -1,9 +1,10 @@
 @Skip(
     'To run these tests, make sure an emulator or a real device is connected, then \'cd example\' and : \'flutter run test/pdf_text_test.dart\'')
+library;
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -147,11 +148,10 @@ void main() async {
 
       int exceptionCount = 0;
 
-      final fromFile =
-          () => PDFDoc.fromFile(encryptedPdf, password: "invalid-password");
-      final fromPath = () =>
+      Future<PDFDoc> fromFile() => PDFDoc.fromFile(encryptedPdf, password: "invalid-password");
+      Future<PDFDoc> fromPath() =>
           PDFDoc.fromPath(encryptedPdf.path, password: "invalid-password");
-      final fromURL = () => PDFDoc.fromURL(
+      Future<PDFDoc> fromURL() => PDFDoc.fromURL(
           "http://localhost/${basename(encryptedPdf.path)}",
           password: "invalid-password");
 
