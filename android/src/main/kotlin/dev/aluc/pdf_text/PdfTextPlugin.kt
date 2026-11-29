@@ -3,47 +3,34 @@ package dev.aluc.pdf_text
 
 import android.os.Handler
 import android.os.Looper
-import androidx.annotation.NonNull
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
-import com.tom_roush.pdfbox.util.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
-import io.flutter.plugin.common.PluginRegistry.Registrar
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 import kotlin.concurrent.thread
 
 /** PdfTextPlugin */
 class PdfTextPlugin: FlutterPlugin, MethodCallHandler {
 
-  override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
-    val channel = MethodChannel(flutterPluginBinding.binaryMessenger, "pdf_text")
-    channel.setMethodCallHandler(PdfTextPlugin())
-    PDFBoxResourceLoader.init(flutterPluginBinding.applicationContext)
-  }
+  private var channel: MethodChannel? = null
 
-  // This static function is optional and equivalent to onAttachedToEngine. It supports the old
-  // pre-Flutter-1.12 Android projects. You are encouraged to continue supporting
-  // plugin registration via this function while apps migrate to use the new Android APIs
-  // post-flutter-1.12 via https://flutter.dev/go/android-project-migration.
-  //
-  // It is encouraged to share logic between onAttachedToEngine and registerWith to keep
-  // them functionally equivalent. Only one of onAttachedToEngine or registerWith will be called
-  // depending on the user's project. onAttachedToEngine or registerWith must both be defined
-  // in the same class.
-  companion object {
-    @JvmStatic
-    fun registerWith(registrar: Registrar) {
-      val channel = MethodChannel(registrar.messenger(), "pdf_text")
-      channel.setMethodCallHandler(PdfTextPlugin())
-      PDFBoxResourceLoader.init(registrar.context())
+  override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
+    PDFBoxResourceLoader.init(flutterPluginBinding.applicationContext)
+    channel = MethodChannel(flutterPluginBinding.binaryMessenger, "pdf_text").also {
+      it.setMethodCallHandler(this)
     }
   }
 
-  override fun onMethodCall(@NonNull call: MethodCall, @NonNull result: Result) {
+  override fun onMethodCall(call: MethodCall, result: Result) {
     thread (start = true) {
       when (call.method) {
           "initDoc" -> {
@@ -76,7 +63,9 @@ class PdfTextPlugin: FlutterPlugin, MethodCallHandler {
     }
   }
 
-  override fun onDetachedFromEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
+  override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+    channel?.setMethodCallHandler(null)
+    channel = null
   }
 
   /**
@@ -89,14 +78,8 @@ class PdfTextPlugin: FlutterPlugin, MethodCallHandler {
 
       val info = doc.documentInformation
 
-      var creationDate: String? = null
-      if (info.creationDate != null) {
-        creationDate = info.creationDate.time.toString()
-      }
-      var modificationDate: String? = null
-      if (info.modificationDate != null) {
-        modificationDate = info.modificationDate.time.toString()
-      }
+      val creationDate = toIso8601(info.creationDate)
+      val modificationDate = toIso8601(info.modificationDate)
       val data = hashMapOf<String, Any>(
               "length" to length,
               "info" to hashMapOf("author" to info.author,
@@ -112,6 +95,19 @@ class PdfTextPlugin: FlutterPlugin, MethodCallHandler {
         result.success(data)
       }
     }
+  }
+
+  /**
+   * Formats a date as an ISO 8601 string in UTC (e.g. 2024-05-01T10:20:30Z),
+   * which DateTime.tryParse on the Dart side understands.
+   */
+  private fun toIso8601(calendar: Calendar?): String? {
+    if (calendar == null) {
+      return null
+    }
+    val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+    format.timeZone = TimeZone.getTimeZone("UTC")
+    return format.format(calendar.time)
   }
 
   /**
@@ -136,7 +132,7 @@ class PdfTextPlugin: FlutterPlugin, MethodCallHandler {
    */
   private fun getDocPageText(result: Result, path: String, pageNumber: Int, password: String) {
     getDoc(result, path, password)?.use { doc ->
-      val stripper = PDFTextStripper();
+      val stripper = PDFTextStripper()
       stripper.startPage = pageNumber
       stripper.endPage = pageNumber
       val text = stripper.getText(doc)
@@ -154,7 +150,7 @@ class PdfTextPlugin: FlutterPlugin, MethodCallHandler {
   private fun getDocText(result: Result, path: String, missingPagesNumbers: List<Int>, password: String) {
     getDoc(result, path, password)?.use { doc ->
       val missingPagesTexts = arrayListOf<String>()
-      val stripper = PDFTextStripper();
+      val stripper = PDFTextStripper()
       missingPagesNumbers.forEach {
         stripper.startPage = it
         stripper.endPage = it

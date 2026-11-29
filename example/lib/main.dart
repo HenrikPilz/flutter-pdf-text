@@ -1,15 +1,17 @@
-import 'dart:math';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:math';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdf_text/pdf_text.dart';
 
-void main() => runApp(MyApp());
+void main() => runApp(const MyApp());
 
 class MyApp extends StatefulWidget {
+  const MyApp({super.key});
+
   @override
-  _MyAppState createState() => _MyAppState();
+  State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
@@ -19,88 +21,68 @@ class _MyAppState extends State<MyApp> {
   bool _buttonsEnabled = true;
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-          appBar: AppBar(
-            title: const Text('PDF Text Example'),
+        appBar: AppBar(title: const Text('PDF Text Example')),
+        body: Container(
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(10),
+          child: ListView(
+            children: <Widget>[
+              _ActionButton(
+                label: "Pick PDF document",
+                onPressed: _pickPDFText,
+              ),
+              _ActionButton(
+                label: "Read random page",
+                onPressed: _buttonsEnabled ? _readRandomPage : null,
+              ),
+              _ActionButton(
+                label: "Read whole document",
+                onPressed: _buttonsEnabled ? _readWholeDoc : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(15),
+                child: Text(
+                  _pdfDoc == null
+                      ? "Pick a new PDF document and wait for it to load..."
+                      : "PDF document loaded, ${_pdfDoc!.length} pages\n",
+                  style: const TextStyle(fontSize: 18),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(15),
+                child: Text(
+                  _text == "" ? "" : "Text:",
+                  style: const TextStyle(fontSize: 18),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              Text(_text),
+            ],
           ),
-          body: Container(
-            alignment: Alignment.center,
-            padding: EdgeInsets.all(10),
-            child: ListView(
-              children: <Widget>[
-                TextButton(
-                  child: Text(
-                    "Pick PDF document",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  style: TextButton.styleFrom(
-                      padding: EdgeInsets.all(5),
-                      backgroundColor: Colors.blueAccent),
-                  onPressed: _pickPDFText,
-                ),
-                TextButton(
-                  child: Text(
-                    "Read random page",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  style: TextButton.styleFrom(
-                      padding: EdgeInsets.all(5),
-                      backgroundColor: Colors.blueAccent),
-                  onPressed: _buttonsEnabled ? _readRandomPage : () {},
-                ),
-                TextButton(
-                  child: Text(
-                    "Read whole document",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  style: TextButton.styleFrom(
-                      padding: EdgeInsets.all(5),
-                      backgroundColor: Colors.blueAccent),
-                  onPressed: _buttonsEnabled ? _readWholeDoc : () {},
-                ),
-                Padding(
-                  child: Text(
-                    _pdfDoc == null
-                        ? "Pick a new PDF document and wait for it to load..."
-                        : "PDF document loaded, ${_pdfDoc!.length} pages\n",
-                    style: TextStyle(fontSize: 18),
-                    textAlign: TextAlign.center,
-                  ),
-                  padding: EdgeInsets.all(15),
-                ),
-                Padding(
-                  child: Text(
-                    _text == "" ? "" : "Text:",
-                    style: TextStyle(fontSize: 18),
-                    textAlign: TextAlign.center,
-                  ),
-                  padding: EdgeInsets.all(15),
-                ),
-                Text(_text),
-              ],
-            ),
-          )),
+        ),
+      ),
     );
   }
 
   /// Picks a new PDF document from the device
-  Future _pickPDFText() async {
-    var filePickerResult = await FilePicker.platform.pickFiles();
-    if (filePickerResult != null) {
-      _pdfDoc = await PDFDoc.fromPath(filePickerResult.files.single.path!);
+  Future<void> _pickPDFText() async {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+    );
+    final path = file?.path;
+    if (path != null) {
+      _pdfDoc = await PDFDoc.fromPath(path);
       setState(() {});
     }
   }
 
   /// Reads a random page of the document
-  Future _readRandomPage() async {
+  Future<void> _readRandomPage() async {
     if (_pdfDoc == null) {
       return;
     }
@@ -118,7 +100,7 @@ class _MyAppState extends State<MyApp> {
   }
 
   /// Reads the whole document
-  Future _readWholeDoc() async {
+  Future<void> _readWholeDoc() async {
     if (_pdfDoc == null) {
       return;
     }
@@ -132,5 +114,20 @@ class _MyAppState extends State<MyApp> {
       _text = text;
       _buttonsEnabled = true;
     });
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: FilledButton(onPressed: onPressed, child: Text(label)),
+    );
   }
 }

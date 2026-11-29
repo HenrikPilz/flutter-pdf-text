@@ -1,3 +1,14 @@
+## 1.0.0
+
+* Migrated to Flutter 3.50 and Dart 3 (`sdk: ^3.14.0`).
+* **Breaking:** Minimum platform versions are now Android API 24 and iOS 15.
+* Android: removed the legacy v1 embedding (`registerWith`), switched to Gradle Kotlin DSL with AGP 9 and namespace support, and updated PdfBox-Android to 2.0.27.0 (now from Maven Central instead of JCenter).
+* iOS: moved the plugin to the Swift Package Manager layout (CocoaPods is still supported) and added a privacy manifest. The Objective-C bridge class was removed.
+* Updated `http` to ^1.2.0 and `path_provider` to ^2.1.0.
+* Fixed `creationDate` and `modificationDate`: Android returned them as unparseable strings (always `null` in Dart), iOS used a 12-hour clock. Both platforms now send ISO 8601 in UTC, and Dart returns the dates in local time.
+* Added `flutter_lints` and unit tests for the Dart API.
+* Example app regenerated for the current Flutter templates.
+
 ## 0.5.0
 
 * Dart's sound null safety is now supported.

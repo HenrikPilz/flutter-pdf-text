@@ -14,11 +14,13 @@ This plugin for [Flutter](https://flutter.dev) allows you to read the text conte
 
 ## Getting Started
 
+Requirements: Flutter 3.50 or newer (Dart 3.14), Android API 24+ and iOS 15+.
+
 Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  pdf_text: ^0.5.0
+  pdf_text: ^1.0.0
 ```
 
 ## Usage
